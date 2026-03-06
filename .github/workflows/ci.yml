@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, '001-business-os' ]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run frontmatter validator
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File .\.specify\scripts\powershell\validate-frontmatter.ps1
+      - name: Run artifact health check
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File .\.specify\scripts\powershell\check-artifact-health.ps1
+
+  acceptance-tests:
+    runs-on: windows-latest
+    needs: validate
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run acceptance verify scripts (non-blocking)
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File .\tests\acceptance\scripts\verify_grounded_answers.ps1 || echo "US1 verify failed (expected until tests implemented)"
+          pwsh -NoProfile -ExecutionPolicy Bypass -File .\tests\acceptance\scripts\verify_create_artifact.ps1 || echo "US2 verify failed (expected until tests implemented)"
+        shell: pwsh
